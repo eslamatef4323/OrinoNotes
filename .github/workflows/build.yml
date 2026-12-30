@@ -1,0 +1,36 @@
+name: Build OrinoNotes
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: unzip -q NotallyX-new.zip
+      - name: Build release APK
+        working-directory: NotallyX-main
+        env:
+          KEY_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$KEY_B64" && test -n "$KEY_PASS"
+          echo "$KEY_B64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/key.p12"
+          bash ./gradlew :app:assembleRelease \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" \
+            -PskipGenerateChangelogs=true -x generateChangelogs \
+            -PRELEASE_STORE_FILE="$RUNNER_TEMP/key.p12" \
+            -PRELEASE_STORE_PASSWORD="$KEY_PASS" \
+            -PRELEASE_KEY_ALIAS=orino \
+            -PRELEASE_KEY_PASSWORD="$KEY_PASS"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OrinoNotes-apk
+          path: NotallyX-main/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
