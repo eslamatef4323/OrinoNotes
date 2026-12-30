@@ -25,6 +25,7 @@ jobs:
           bash ./gradlew :app:assembleRelease \
             -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" \
             -PskipGenerateChangelogs=true -x generateChangelogs \
+            -x compileReleaseUnitTestKotlin \
             -PRELEASE_STORE_FILE="$RUNNER_TEMP/key.p12" \
             -PRELEASE_STORE_PASSWORD="$KEY_PASS" \
             -PRELEASE_KEY_ALIAS=orino \
